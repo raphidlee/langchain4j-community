@@ -1,0 +1,66 @@
+# Dev-only workflow for the fork (lives on branch ci/servicenow, never part of the upstream PR).
+name: ServiceNow tool dev CI
+
+on:
+  push:
+    branches:
+      - ci/servicenow
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  MODULE: tools/langchain4j-community-tool-servicenow
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+          cache: 'maven'
+
+      - name: Apply spotless and commit if needed
+        run: |
+          mvn -B -Pspotless spotless:apply -pl "$MODULE"
+          if ! git diff --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -am "Apply spotless formatting"
+            git push
+            echo "### Spotless reformatted files (commit pushed)" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Build dependencies
+        run: mvn -B -U -pl "$MODULE" -am -DskipTests install
+
+      - name: Unit tests, integration tests and javadoc
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          SERVICENOW_INSTANCE_URL: ${{ secrets.SERVICENOW_INSTANCE_URL }}
+          SERVICENOW_USERNAME: ${{ secrets.SERVICENOW_USERNAME }}
+          SERVICENOW_PASSWORD: ${{ secrets.SERVICENOW_PASSWORD }}
+        run: mvn -B -pl "$MODULE" verify javadoc:javadoc
+
+      - name: Test summary
+        if: always()
+        run: |
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import glob, xml.etree.ElementTree as ET
+          print("## Test results\n\n| Suite | Tests | Failures | Errors | Skipped |\n|---|---|---|---|---|")
+          for f in sorted(glob.glob('tools/langchain4j-community-tool-servicenow/target/*-reports/TEST-*.xml')):
+              r = ET.parse(f).getroot()
+              print(f"| {r.get('name')} | {r.get('tests')} | {r.get('failures')} | {r.get('errors')} | {r.get('skipped')} |")
+              for tc in r.iter('testcase'):
+                  for bad in list(tc.iter('failure')) + list(tc.iter('error')):
+                      msg = (bad.get('message') or '').replace('\n', ' ')[:300]
+                      print(f"\n- **{tc.get('name')}**: {msg}")
+          PY
