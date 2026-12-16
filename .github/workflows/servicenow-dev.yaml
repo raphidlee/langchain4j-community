@@ -16,6 +16,7 @@ env:
 jobs:
   build:
     runs-on: ubuntu-latest
+    environment: Env
     steps:
       - uses: actions/checkout@v5
         with:
@@ -47,8 +48,8 @@ jobs:
           # Falls back to the free LangChain4j demo key (gpt-4o-mini only, shared quota) when no secret is set
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY || 'demo' }}
           OPENAI_BASE_URL: ${{ secrets.OPENAI_API_KEY == '' && 'http://langchain4j.dev/demo/openai/v1' || '' }}
-          SERVICENOW_INSTANCE_URL: ${{ secrets.SERVICENOW_INSTANCE_URL }}
-          SERVICENOW_USERNAME: ${{ secrets.SERVICENOW_USERNAME }}
+          SERVICENOW_INSTANCE_URL: ${{ secrets.SERVICENOW_INSTANCE_URL || vars.SERVICENOW_INSTANCE_URL }}
+          SERVICENOW_USERNAME: ${{ secrets.SERVICENOW_USERNAME || vars.SERVICENOW_USERNAME }}
           SERVICENOW_PASSWORD: ${{ secrets.SERVICENOW_PASSWORD }}
         run: mvn -B -pl "$MODULE" verify javadoc:javadoc
 
