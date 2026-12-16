@@ -23,8 +23,10 @@ class ServiceNowIncidentToolPdiIT {
                 System.getenv("SERVICENOW_USERNAME"), System.getenv("SERVICENOW_PASSWORD"));
     }
 
-    private final ServiceNowClient client =
-            ServiceNowClient.builder().baseUrl(INSTANCE_URL).authentication(auth()).build();
+    private final ServiceNowClient client = ServiceNowClient.builder()
+            .baseUrl(INSTANCE_URL)
+            .authentication(auth())
+            .build();
 
     private final ServiceNowIncidentTool tool = new ServiceNowIncidentTool(client, 5);
 
