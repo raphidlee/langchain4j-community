@@ -140,7 +140,9 @@ class ServiceNowIncidentToolTest {
     @Test
     void clientReturnsRecordsAsDisplayValueMaps() throws Exception {
         ObjectNode record = incident("INC0010001", "Email server down", "In Progress", "1 - Critical");
-        record.putObject("caller_id").put("display_value", "Abel Tuter").put("value", "62826bf03710200044e0bfc8bcbe5df1");
+        record.putObject("caller_id")
+                .put("display_value", "Abel Tuter")
+                .put("value", "62826bf03710200044e0bfc8bcbe5df1");
         record.putNull("close_notes");
 
         AtomicReference<RecordedRequest> recorded = new AtomicReference<>();

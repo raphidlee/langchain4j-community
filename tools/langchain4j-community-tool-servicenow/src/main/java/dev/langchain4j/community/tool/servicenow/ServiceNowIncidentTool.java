@@ -103,7 +103,8 @@ public final class ServiceNowIncidentTool {
             String query = (encodedQuery == null || encodedQuery.isBlank())
                     ? "ORDERBYDESCsys_updated_on"
                     : encodedQuery.trim() + "^ORDERBYDESCsys_updated_on";
-            List<Map<String, String>> incidents = client.queryRecords(INCIDENT_TABLE, query, SUMMARY_FIELDS, maxResults);
+            List<Map<String, String>> incidents =
+                    client.queryRecords(INCIDENT_TABLE, query, SUMMARY_FIELDS, maxResults);
             if (incidents.isEmpty()) {
                 return "No incidents found.";
             }
