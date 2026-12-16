@@ -20,13 +20,7 @@ public final class ServiceNowIncidentTool {
     private static final int DESCRIPTION_LIMIT = 500;
 
     private static final List<String> SUMMARY_FIELDS = List.of(
-            "number",
-            "short_description",
-            "state",
-            "priority",
-            "assigned_to",
-            "assignment_group",
-            "sys_updated_on");
+            "number", "short_description", "state", "priority", "assigned_to", "assignment_group", "sys_updated_on");
 
     private static final List<String> DETAIL_FIELDS = List.of(
             "number",

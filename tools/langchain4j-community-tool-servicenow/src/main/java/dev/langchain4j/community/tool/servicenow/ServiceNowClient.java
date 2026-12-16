@@ -100,9 +100,8 @@ public final class ServiceNowClient {
     }
 
     private HttpRequest.Builder requestBuilder(String pathAndQuery) {
-        HttpRequest.Builder builder = HttpRequest.builder()
-                .url(baseUri + pathAndQuery)
-                .addHeader("Accept", "application/json");
+        HttpRequest.Builder builder =
+                HttpRequest.builder().url(baseUri + pathAndQuery).addHeader("Accept", "application/json");
         if (authentication != null) {
             authentication.apply(builder);
         }
@@ -187,8 +186,7 @@ public final class ServiceNowClient {
         private BasicAuthentication(String username, String password) {
             String user = ensureNotBlank(username, "username");
             String pass = ensureNotBlank(password, "password");
-            String encoded =
-                    Base64.getEncoder().encodeToString((user + ":" + pass).getBytes(StandardCharsets.UTF_8));
+            String encoded = Base64.getEncoder().encodeToString((user + ":" + pass).getBytes(StandardCharsets.UTF_8));
             this.headerValue = "Basic " + encoded;
         }
 
