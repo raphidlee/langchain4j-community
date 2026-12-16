@@ -57,6 +57,6 @@ export SERVICENOW_PASSWORD=...
 ./mvnw -pl tools/langchain4j-community-tool-servicenow verify -Dit.test=ServiceNowIncidentToolPdiIT
 
 # End-to-end with an LLM driving the tool
-export OPENAI_API_KEY=...   # or: OPENAI_API_KEY=demo OPENAI_BASE_URL=https://langchain4j.dev/demo/openai/v1
+export OPENAI_API_KEY=...   # optional: OPENAI_BASE_URL for an OpenAI-compatible endpoint
 ./mvnw -pl tools/langchain4j-community-tool-servicenow verify -Dit.test=ServiceNowIncidentToolAgentIT
 ```
