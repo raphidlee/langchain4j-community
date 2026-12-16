@@ -162,6 +162,14 @@ class ServiceNowIncidentToolTest {
     }
 
     @Test
+    void baseUrlWithoutSchemeDefaultsToHttps() {
+        assertThat(ServiceNowUtils.normalizeBaseUrl("dev12345.service-now.com/").toString())
+                .isEqualTo("https://dev12345.service-now.com");
+        assertThat(ServiceNowUtils.normalizeBaseUrl("http://localhost:8080").toString())
+                .isEqualTo("http://localhost:8080");
+    }
+
+    @Test
     void rejectsUnsafeTableName() {
         ServiceNowClient client =
                 ServiceNowClient.builder().baseUrl("http://localhost").build();

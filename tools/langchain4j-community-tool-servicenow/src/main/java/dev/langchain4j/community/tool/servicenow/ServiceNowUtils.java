@@ -31,6 +31,10 @@ final class ServiceNowUtils {
 
     static URI normalizeBaseUrl(String baseUrl) {
         String trimmed = ensureNotBlank(baseUrl, "baseUrl").trim();
+        if (!trimmed.contains("://")) {
+            // accept a bare host such as "dev12345.service-now.com"
+            trimmed = "https://" + trimmed;
+        }
         while (trimmed.endsWith("/")) {
             trimmed = trimmed.substring(0, trimmed.length() - 1);
         }
