@@ -42,6 +42,9 @@ assistant.chat("Summarize active P1 incidents assigned to the Network group");
 The ServiceNow user's ACLs apply to every call. Use a dedicated integration user with
 read-only roles (e.g. `itil` without write permissions or a custom read role).
 
+Note: when ACLs deny read access to rows, the Table API returns `200` with an empty `result`
+rather than `403`, so a missing role shows up as "No incidents found." rather than as an error.
+
 ## Tests
 
 ```bash
@@ -54,6 +57,6 @@ export SERVICENOW_PASSWORD=...
 ./mvnw -pl tools/langchain4j-community-tool-servicenow verify -Dit.test=ServiceNowIncidentToolPdiIT
 
 # End-to-end with an LLM driving the tool
-export OPENAI_API_KEY=...   # or: OPENAI_API_KEY=demo OPENAI_BASE_URL=http://langchain4j.dev/demo/openai/v1
+export OPENAI_API_KEY=...   # or: OPENAI_API_KEY=demo OPENAI_BASE_URL=https://langchain4j.dev/demo/openai/v1
 ./mvnw -pl tools/langchain4j-community-tool-servicenow verify -Dit.test=ServiceNowIncidentToolAgentIT
 ```
