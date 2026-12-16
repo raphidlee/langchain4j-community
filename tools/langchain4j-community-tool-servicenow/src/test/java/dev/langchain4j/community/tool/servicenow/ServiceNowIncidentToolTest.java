@@ -177,6 +177,61 @@ class ServiceNowIncidentToolTest {
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
+    @Test
+    void getIncident_rejectsEncodedQueryInjectionWithoutCallingServiceNow() throws Exception {
+        AtomicReference<RecordedRequest> recorded = new AtomicReference<>();
+        try (TestServer server = startServer(200, resultOf(), recorded)) {
+            ServiceNowIncidentTool tool = tool(server);
+
+            assertThat(tool.getIncident("INC0010001^ORpriority=1"))
+                    .isEqualTo("Error: Invalid record number: INC0010001^ORpriority=1");
+            assertThat(tool.getIncident("INC0010001^NQactive=true")).startsWith("Error: Invalid record number");
+            assertThat(tool.getIncident("INC 0010001")).startsWith("Error: Invalid record number");
+            assertThat(recorded.get()).as("no request must reach ServiceNow").isNull();
+        }
+    }
+
+    @Test
+    void bearerTokenAuthenticationIsSent() throws Exception {
+        AtomicReference<RecordedRequest> recorded = new AtomicReference<>();
+        try (TestServer server = startServer(200, resultOf(), recorded)) {
+            ServiceNowIncidentTool tool = ServiceNowIncidentTool.builder()
+                    .baseUrl(server.baseUrl())
+                    .authentication(ServiceNowClient.Authentication.bearerToken("token-123"))
+                    .build();
+
+            tool.searchIncidents("active=true");
+
+            assertThat(recorded.get().authorization).isEqualTo("Bearer token-123");
+        }
+    }
+
+    @Test
+    void invalidLimitsAreRejected() {
+        ServiceNowClient client =
+                ServiceNowClient.builder().baseUrl("http://localhost").build();
+
+        assertThatThrownBy(() -> new ServiceNowIncidentTool(client, 0))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("maxResults");
+        assertThatThrownBy(() -> client.queryRecords("incident", null, null, 0))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("limit");
+    }
+
+    @Test
+    void malformedResponsesAreReturnedAsToolText() throws Exception {
+        AtomicReference<RecordedRequest> recorded = new AtomicReference<>();
+        try (TestServer server = startServer(200, "<html>maintenance</html>", recorded)) {
+            assertThat(tool(server).searchIncidents("active=true"))
+                    .isEqualTo("Error: Failed to parse JSON response from ServiceNow");
+        }
+        try (TestServer server = startServer(200, "{\"status\":\"ok\"}", recorded)) {
+            assertThat(tool(server).getIncident("INC0010001"))
+                    .isEqualTo("Error: Unexpected ServiceNow response: missing 'result' array");
+        }
+    }
+
     private static TestServer startServer(
             int statusCode, String responseBody, AtomicReference<RecordedRequest> recorded) throws IOException {
         HttpServer server = HttpServer.create(new InetSocketAddress("localhost", 0), 0);
