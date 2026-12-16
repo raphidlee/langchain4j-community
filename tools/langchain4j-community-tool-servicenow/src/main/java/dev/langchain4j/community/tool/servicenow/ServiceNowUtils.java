@@ -8,6 +8,9 @@ import java.io.IOException;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 final class ServiceNowUtils {
 
@@ -75,6 +78,33 @@ final class ServiceNowUtils {
             }
         }
         String value = node.asText();
+        return (value == null || value.isBlank()) ? defaultValue : value;
+    }
+
+    /**
+     * Converts a Table API record into an ordered map of field name to display value.
+     */
+    static Map<String, String> toRecord(JsonNode record) {
+        Map<String, String> map = new LinkedHashMap<>();
+        if (record == null || !record.isObject()) {
+            return map;
+        }
+        Iterator<String> names = record.fieldNames();
+        while (names.hasNext()) {
+            String name = names.next();
+            String value = text(record, name, null);
+            if (value != null) {
+                map.put(name, value);
+            }
+        }
+        return map;
+    }
+
+    static String text(Map<String, String> record, String field, String defaultValue) {
+        if (record == null) {
+            return defaultValue;
+        }
+        String value = record.get(field);
         return (value == null || value.isBlank()) ? defaultValue : value;
     }
 
