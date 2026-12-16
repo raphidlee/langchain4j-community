@@ -2,12 +2,12 @@ package dev.langchain4j.community.tool.servicenow;
 
 import static dev.langchain4j.internal.ValidationUtils.ensureNotNull;
 
-import com.fasterxml.jackson.databind.JsonNode;
 import dev.langchain4j.agent.tool.P;
 import dev.langchain4j.agent.tool.Tool;
 import dev.langchain4j.http.client.HttpClient;
 import java.time.Duration;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 
 /**
@@ -20,13 +20,7 @@ public final class ServiceNowIncidentTool {
     private static final int DESCRIPTION_LIMIT = 500;
 
     private static final List<String> SUMMARY_FIELDS = List.of(
-            "number",
-            "short_description",
-            "state",
-            "priority",
-            "assigned_to",
-            "assignment_group",
-            "sys_updated_on");
+            "number", "short_description", "state", "priority", "assigned_to", "assignment_group", "sys_updated_on");
 
     private static final List<String> DETAIL_FIELDS = List.of(
             "number",
@@ -67,7 +61,7 @@ public final class ServiceNowIncidentTool {
     @Tool("Get ServiceNow incident details by incident number.")
     public String getIncident(@P("Incident number, e.g. INC0010001") String number) {
         try {
-            JsonNode incident = client.getRecordByNumber(INCIDENT_TABLE, number, DETAIL_FIELDS);
+            Map<String, String> incident = client.getRecordByNumber(INCIDENT_TABLE, number, DETAIL_FIELDS);
             if (incident == null) {
                 return "Incident " + number + " not found.";
             }
@@ -109,12 +103,13 @@ public final class ServiceNowIncidentTool {
             String query = (encodedQuery == null || encodedQuery.isBlank())
                     ? "ORDERBYDESCsys_updated_on"
                     : encodedQuery.trim() + "^ORDERBYDESCsys_updated_on";
-            JsonNode incidents = client.queryRecords(INCIDENT_TABLE, query, SUMMARY_FIELDS, maxResults);
+            List<Map<String, String>> incidents =
+                    client.queryRecords(INCIDENT_TABLE, query, SUMMARY_FIELDS, maxResults);
             if (incidents.isEmpty()) {
                 return "No incidents found.";
             }
             StringBuilder sb = new StringBuilder();
-            for (JsonNode incident : incidents) {
+            for (Map<String, String> incident : incidents) {
                 if (!sb.isEmpty()) {
                     sb.append(System.lineSeparator());
                 }

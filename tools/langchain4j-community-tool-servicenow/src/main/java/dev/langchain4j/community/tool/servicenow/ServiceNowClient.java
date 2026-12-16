@@ -14,8 +14,10 @@ import dev.langchain4j.http.client.SuccessfulHttpResponse;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 
 /**
@@ -57,9 +59,9 @@ public final class ServiceNowClient {
      * @param encodedQuery ServiceNow encoded query, e.g. {@code active=true^priority=1}; may be blank
      * @param fields       fields to return; empty means all fields
      * @param limit        max number of records
-     * @return the {@code result} array of the response
+     * @return records as ordered maps of field name to display value; never {@code null}
      */
-    public JsonNode queryRecords(String table, String encodedQuery, List<String> fields, int limit) {
+    public List<Map<String, String>> queryRecords(String table, String encodedQuery, List<String> fields, int limit) {
         String tableName = ServiceNowUtils.validateTableName(table);
         if (limit <= 0) {
             throw new IllegalArgumentException("limit must be greater than 0");
@@ -81,28 +83,31 @@ public final class ServiceNowClient {
         if (result == null || !result.isArray()) {
             throw new ServiceNowClientException("Unexpected ServiceNow response: missing 'result' array", null);
         }
-        return result;
+        List<Map<String, String>> records = new ArrayList<>(result.size());
+        for (JsonNode record : result) {
+            records.add(ServiceNowUtils.toRecord(record));
+        }
+        return records;
     }
 
     /**
      * Finds a single record by its {@code number} field (e.g. {@code INC0010001}).
      *
-     * @return the record, or {@code null} if not found
+     * @return the record as a map of field name to display value, or {@code null} if not found
      */
-    public JsonNode getRecordByNumber(String table, String number, List<String> fields) {
+    public Map<String, String> getRecordByNumber(String table, String number, List<String> fields) {
         String value = ensureNotBlank(number, "number").trim();
         if (!value.matches("[A-Za-z0-9_-]+")) {
             // prevents an LLM-supplied value from smuggling extra encoded-query conditions
             throw new IllegalArgumentException("Invalid record number: " + value);
         }
-        JsonNode result = queryRecords(table, "number=" + value, fields, 1);
+        List<Map<String, String>> result = queryRecords(table, "number=" + value, fields, 1);
         return result.isEmpty() ? null : result.get(0);
     }
 
     private HttpRequest.Builder requestBuilder(String pathAndQuery) {
-        HttpRequest.Builder builder = HttpRequest.builder()
-                .url(baseUri + pathAndQuery)
-                .addHeader("Accept", "application/json");
+        HttpRequest.Builder builder =
+                HttpRequest.builder().url(baseUri + pathAndQuery).addHeader("Accept", "application/json");
         if (authentication != null) {
             authentication.apply(builder);
         }
@@ -187,8 +192,7 @@ public final class ServiceNowClient {
         private BasicAuthentication(String username, String password) {
             String user = ensureNotBlank(username, "username");
             String pass = ensureNotBlank(password, "password");
-            String encoded =
-                    Base64.getEncoder().encodeToString((user + ":" + pass).getBytes(StandardCharsets.UTF_8));
+            String encoded = Base64.getEncoder().encodeToString((user + ":" + pass).getBytes(StandardCharsets.UTF_8));
             this.headerValue = "Basic " + encoded;
         }
 

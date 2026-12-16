@@ -138,6 +138,30 @@ class ServiceNowIncidentToolTest {
     }
 
     @Test
+    void clientReturnsRecordsAsDisplayValueMaps() throws Exception {
+        ObjectNode record = incident("INC0010001", "Email server down", "In Progress", "1 - Critical");
+        record.putObject("caller_id")
+                .put("display_value", "Abel Tuter")
+                .put("value", "62826bf03710200044e0bfc8bcbe5df1");
+        record.putNull("close_notes");
+
+        AtomicReference<RecordedRequest> recorded = new AtomicReference<>();
+        try (TestServer server = startServer(200, resultOf(record), recorded)) {
+            ServiceNowClient client =
+                    ServiceNowClient.builder().baseUrl(server.baseUrl()).build();
+
+            var records = client.queryRecords("incident", "active=true", null, 5);
+
+            assertThat(records).hasSize(1);
+            assertThat(records.get(0))
+                    .containsEntry("number", "INC0010001")
+                    .containsEntry("caller_id", "Abel Tuter")
+                    .doesNotContainKey("close_notes");
+            assertThat(recorded.get().query).doesNotContain("sysparm_fields");
+        }
+    }
+
+    @Test
     void rejectsUnsafeTableName() {
         ServiceNowClient client =
                 ServiceNowClient.builder().baseUrl("http://localhost").build();
