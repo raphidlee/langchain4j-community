@@ -115,6 +115,10 @@ final class ServiceNowUtils {
     static String formatError(RuntimeException exception) {
         if (exception instanceof ServiceNowClientException snException) {
             String message = extractErrorMessage(snException.getResponseBody());
+            if ((message == null || message.isBlank()) && snException.getStatusCode() <= 0) {
+                // client-side failure (parse error, unexpected payload, I/O): no HTTP body to report
+                message = snException.getMessage();
+            }
             if (message == null || message.isBlank()) {
                 message = snException.getStatusCode() > 0
                         ? "ServiceNow API request failed with status " + snException.getStatusCode()
