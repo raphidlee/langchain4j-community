@@ -47,10 +47,13 @@ read-only roles (e.g. `itil` without write permissions or a custom read role).
 ```bash
 ./mvnw -pl tools/langchain4j-community-tool-servicenow test
 
-# Against a Personal Developer Instance (https://developer.servicenow.com)
-export OPENAI_API_KEY=...
+# Against a Personal Developer Instance (https://developer.servicenow.com), no LLM needed
 export SERVICENOW_INSTANCE_URL=https://devXXXXX.service-now.com
 export SERVICENOW_USERNAME=admin
 export SERVICENOW_PASSWORD=...
 ./mvnw -pl tools/langchain4j-community-tool-servicenow verify -Dit.test=ServiceNowIncidentToolPdiIT
+
+# End-to-end with an LLM driving the tool
+export OPENAI_API_KEY=...   # or: OPENAI_API_KEY=demo OPENAI_BASE_URL=http://langchain4j.dev/demo/openai/v1
+./mvnw -pl tools/langchain4j-community-tool-servicenow verify -Dit.test=ServiceNowIncidentToolAgentIT
 ```
